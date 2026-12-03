@@ -172,7 +172,14 @@ async function start() {
     if (tokens) await connect(tokens);
     else show("signed-out");
   } catch (error) {
-    if (!customer) show("signed-out");
+    if (!signingIn) {
+      streamGeneration++;
+      void customer?.sse.close();
+      customer = undefined;
+      clearSession();
+      $("stream").hidden = true;
+      show("signed-out");
+    }
     showError(error);
   } finally {
     // Never leave the code and state in the address bar.
