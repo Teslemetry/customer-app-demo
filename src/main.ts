@@ -33,8 +33,12 @@ function show(view: "signed-out" | "signed-in") {
 }
 
 function showError(error: unknown) {
-  $("error").textContent = error ? String(error) : "";
-  $("error").hidden = !error;
+  // The SDK throws an OAuth error response as its parsed JSON body.
+  const oauth = error as { error?: unknown; error_description?: unknown } | null;
+  const message =
+    typeof oauth?.error === "string" ? String(oauth.error_description ?? oauth.error) : error ? String(error) : "";
+  $("error").textContent = message;
+  $("error").hidden = !message;
 }
 
 /** Sends the customer to approve sharing; they come back to this page with a code. */

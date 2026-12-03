@@ -22,11 +22,11 @@ A business registers one customer app on teslemetry.pro, with a business API key
 curl -X PUT https://api.teslemetry.pro/api/business/app \
   -H "Authorization: Bearer $BUSINESS_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"redirect_uris": ["https://localhost:5173/"], "permissions": []}'
+  -d '{"redirect_uris": ["https://localhost:5173/"], "permissions": ["tesla:vehicle_device_data"]}'
 ```
 
 - `redirect_uris` lists where sign-in may return to: `https` URLs, or private-use schemes such as `com.example.app:/oauth` for a native app. Each is matched exactly, so include the trailing slash if your app uses it.
-- `permissions` lists the product-level permissions the app's customer access tokens carry (`tesla:` scopes and `pro:vehicle_cmds:` groups).
+- `permissions` lists the product-level permissions the app's customer access tokens carry (`tesla:` scopes and `pro:vehicle_cmds:` groups). Streaming needs `tesla:vehicle_device_data`.
 - The response holds the app's `client_id`: `pro_` followed by the business id.
 
 Run this from a trusted machine, never from the customer app. See the [API reference](https://api.teslemetry.pro/docs) for the details.
