@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@teslemetry/pro':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.2.1
+        version: 0.2.1
       events:
         specifier: ^3.3.0
         version: 3.3.0
@@ -150,8 +150,8 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@teslemetry/pro@0.2.0':
-    resolution: {integrity: sha512-jtCzMb5e1vrtY9Jkc4knIvxgvKXxX5kv1H0iLamccPvL4cN1B8NLhKV5D2wUY5YFcltzRXviPDKLadRZe6Di/w==}
+  '@teslemetry/pro@0.2.1':
+    resolution: {integrity: sha512-UiOf3z4MP5GRign0mWRV6QlKtM4HenMRNys6J3J0gOEKpes4NWG4OZIQXQ7PsgwlDJwSz7HSBxWJaCZghDxJWQ==}
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
@@ -668,7 +668,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@teslemetry/pro@0.2.0': {}
+  '@teslemetry/pro@0.2.1': {}
 
   '@types/chai@5.2.3':
     dependencies:
