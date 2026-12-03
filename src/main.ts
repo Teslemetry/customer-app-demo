@@ -132,9 +132,16 @@ async function streamVehicle(vin: string, cursor?: number) {
       });
     $("signals").replaceChildren(...rows);
   });
-  // The server rejected the stream twice in a row: sign in again, then resume
-  // from the kept cursor if the vehicle is still shared.
-  stream.on("auth_failure", () => void signIn().catch(showError));
+  // The server rejected the stream twice in a row. A refused token (401) needs
+  // a fresh sign-in, after which the stream resumes from the kept cursor; any
+  // other refusal (403) would fail again, so stop and show it instead.
+  stream.on("auth_failure", (error) => {
+    if (generation !== streamGeneration) return;
+    if (error.status === 401) return void signIn().catch(showError);
+    clearStreamPosition();
+    $("stream").hidden = true;
+    showError(error);
+  });
   await stream.connect();
 }
 
