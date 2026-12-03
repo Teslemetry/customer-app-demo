@@ -58,13 +58,13 @@ async function connect(tokens: CustomerTokens) {
     onRefresh: saveTokens,
   });
   // The provider renews the token before it expires. When the server rejects
-  // the renewal (the refresh token expired or sharing ended), only a fresh
-  // sign-in helps; a network error (TypeError) is retried by the caller.
+  // the refresh token (invalid_grant: it expired or sharing ended), only a
+  // fresh sign-in helps; any other failure is retried by the caller.
   auth = async () => {
     try {
       return await provider();
     } catch (error) {
-      if (!(error instanceof TypeError)) void signIn().catch(showError);
+      if ((error as { error?: unknown } | null)?.error === "invalid_grant") void signIn().catch(showError);
       throw error;
     }
   };
@@ -128,19 +128,9 @@ async function streamVehicle(vin: string, cursor?: number) {
       });
     $("signals").replaceChildren(...rows);
   });
-  // The server rejected the stream twice in a row. If the vehicle is no longer
-  // shared, stop; otherwise the token was refused: sign in again, then resume
-  // from the kept cursor.
-  stream.on("auth_failure", async () => {
-    const allowed = await loadProducts().catch(() => null);
-    if (allowed && !allowed.includes(vin)) {
-      clearStreamPosition();
-      $("stream").hidden = true;
-      showError(`Vehicle ${vin} is no longer shared with this app.`);
-    } else {
-      void signIn().catch(showError);
-    }
-  });
+  // The server rejected the stream twice in a row: sign in again, then resume
+  // from the kept cursor if the vehicle is still shared.
+  stream.on("auth_failure", () => void signIn().catch(showError));
   await stream.connect();
 }
 
