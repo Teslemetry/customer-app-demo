@@ -73,6 +73,11 @@ async function connect(tokens: CustomerTokens) {
     }
   };
   customer = new Teslemetry(auth);
+  customer.client.interceptors.error.use((error, response) =>
+    response?.status === 401
+      ? Object.assign(new Error("This sign-in is no longer valid. Connect again."), { status: 401 })
+      : error,
+  );
   show("signed-in");
   const allowed = await loadProducts();
   // Back from a fresh sign-in or a reload: resume the stream where it got to,
@@ -172,14 +177,14 @@ async function start() {
     if (tokens) await connect(tokens);
     else show("signed-out");
   } catch (error) {
-    if (!signingIn) {
+    if (!signingIn && (error as { status?: unknown } | null)?.status === 401) {
       streamGeneration++;
       void customer?.sse.close();
       customer = undefined;
       clearSession();
       $("stream").hidden = true;
       show("signed-out");
-    }
+    } else if (!customer) show("signed-out");
     showError(error);
   } finally {
     // Never leave the code and state in the address bar.
