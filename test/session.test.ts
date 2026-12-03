@@ -79,6 +79,13 @@ describe("readRedirect", () => {
     expect(() => readRedirect(redirect({ error: "access_denied", state }))).toThrow(/access_denied/);
     expect(sessionStorage.getItem("customer-app-demo:pending")).toBeNull();
   });
+
+  it("does not show the error text of a redirect this tab's sign-in did not produce", async () => {
+    const forged = { error: "access_denied", error_description: "Call 555-0100 for support" };
+    expect(() => readRedirect(redirect(forged))).toThrow(/did not start/);
+    await signInStarted();
+    expect(() => readRedirect(redirect({ ...forged, state: "other" }))).toThrow(/does not match/);
+  });
 });
 
 describe("finishSignIn", () => {

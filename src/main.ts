@@ -1,6 +1,7 @@
 import { Teslemetry, customerTokenProvider, type CustomerTokens } from "@teslemetry/pro";
 import {
   clearSession,
+  clearStreamPosition,
   finishSignIn,
   loadStreamPosition,
   loadTokens,
@@ -24,6 +25,7 @@ let auth: () => Promise<string>;
 /** The client for the API, and for the stream of the vehicle being watched. */
 let customer: Teslemetry | undefined;
 let signingIn = false;
+let streamGeneration = 0;
 
 function show(view: "signed-out" | "signed-in") {
   $("signed-out").hidden = view !== "signed-out";
@@ -39,8 +41,14 @@ function showError(error: unknown) {
 async function signIn() {
   if (signingIn) return;
   signingIn = true;
-  await customer?.sse.close();
-  window.location.assign(await startSignIn(config));
+  try {
+    streamGeneration++;
+    await customer?.sse.close();
+    window.location.assign(await startSignIn(config));
+  } catch (error) {
+    signingIn = false;
+    throw error;
+  }
 }
 
 async function connect(tokens: CustomerTokens) {
@@ -49,32 +57,38 @@ async function connect(tokens: CustomerTokens) {
     tokens,
     onRefresh: saveTokens,
   });
-  // The provider renews the token before it expires. When it cannot (the
-  // refresh token expired or sharing ended), only a fresh sign-in helps.
+  // The provider renews the token before it expires. When the server rejects
+  // the renewal (the refresh token expired or sharing ended), only a fresh
+  // sign-in helps; a network error (TypeError) is retried by the caller.
   auth = async () => {
     try {
       return await provider();
     } catch (error) {
-      void signIn();
+      if (!(error instanceof TypeError)) void signIn().catch(showError);
       throw error;
     }
   };
   customer = new Teslemetry(auth);
   show("signed-in");
-  await loadProducts();
-  // Back from a fresh sign-in or a reload: resume the stream where it got to.
+  const allowed = await loadProducts();
+  // Back from a fresh sign-in or a reload: resume the stream where it got to,
+  // if that vehicle is still shared.
   const position = loadStreamPosition();
-  if (position) await streamVehicle(position.vin, position.cursor);
+  if (position && allowed.includes(position.vin)) await streamVehicle(position.vin, position.cursor);
+  else clearStreamPosition();
 }
 
-async function loadProducts() {
+/** Lists the customer's products and returns the VINs this app may stream. */
+async function loadProducts(): Promise<string[]> {
   const { response } = await customer!.api.me();
   $("customer").textContent = response.customer;
+  const allowed: string[] = [];
   const items = response.products.map((product) => {
     const id = product.type === "vehicle" ? product.vin : product.energy_site_id;
     const item = el("li", `${product.name ?? product.type} (${product.type} ${id}): ${product.access}`);
     if (product.type === "vehicle" && product.vin && product.access === "allowed") {
       const vin = product.vin;
+      allowed.push(vin);
       const button = el("button", "Live data");
       button.addEventListener("click", () => void streamVehicle(vin).catch(showError));
       item.append(" ", button);
@@ -82,11 +96,14 @@ async function loadProducts() {
     return item;
   });
   $("products").replaceChildren(...(items.length ? items : [el("li", "No products shared yet.")]));
+  return allowed;
 }
 
 /** Streams one vehicle's telemetry from `/sse/{vin}`, resuming from `cursor` when given. */
 async function streamVehicle(vin: string, cursor?: number) {
+  const generation = ++streamGeneration;
   await customer?.sse.close();
+  if (generation !== streamGeneration) return;
   // The stream's vin is fixed when the client is made, so each vehicle gets its own client.
   customer = new Teslemetry(auth, { stream: { vin, cursor } });
   saveStreamPosition({ vin, cursor });
@@ -111,13 +128,25 @@ async function streamVehicle(vin: string, cursor?: number) {
       });
     $("signals").replaceChildren(...rows);
   });
-  // The server rejected the token twice in a row: sign in again, then resume from the kept cursor.
-  stream.on("auth_failure", () => void signIn());
+  // The server rejected the stream twice in a row. If the vehicle is no longer
+  // shared, stop; otherwise the token was refused: sign in again, then resume
+  // from the kept cursor.
+  stream.on("auth_failure", async () => {
+    const allowed = await loadProducts().catch(() => null);
+    if (allowed && !allowed.includes(vin)) {
+      clearStreamPosition();
+      $("stream").hidden = true;
+      showError(`Vehicle ${vin} is no longer shared with this app.`);
+    } else {
+      void signIn().catch(showError);
+    }
+  });
   await stream.connect();
 }
 
 async function stopSharing() {
   if (!confirm("Stop sharing your Tesla products with this business?")) return;
+  streamGeneration++;
   await customer!.sse.close();
   await customer!.api.endSharing();
   customer = undefined;
@@ -128,6 +157,9 @@ async function stopSharing() {
 
 async function start() {
   $("connect").addEventListener("click", () => void signIn().catch(showError));
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) signingIn = false;
+  });
   $("stop-sharing").addEventListener("click", () => void stopSharing().catch(showError));
   if (!config.clientId || !config.redirectUri) {
     showError("Set VITE_TESLEMETRY_CLIENT_ID and VITE_REDIRECT_URI in .env.local (see .env.example).");

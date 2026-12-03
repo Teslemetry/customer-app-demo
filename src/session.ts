@@ -38,14 +38,14 @@ export function readRedirect(url: URL): { code: string; codeVerifier: string } |
   if (!code && !error) return null;
   const pending = sessionStorage.getItem(PENDING_KEY);
   sessionStorage.removeItem(PENDING_KEY);
-  if (error) {
-    const description = url.searchParams.get("error_description");
-    throw new Error(`Sign-in was not completed: ${description ?? error}`);
-  }
   if (!pending) throw new Error("This tab did not start a sign-in. Connect again.");
   const { codeVerifier, state } = JSON.parse(pending) as { codeVerifier: string; state: string };
   if (url.searchParams.get("state") !== state) {
     throw new Error("The sign-in response does not match this tab's sign-in. Connect again.");
+  }
+  if (error) {
+    const description = url.searchParams.get("error_description");
+    throw new Error(`Sign-in was not completed: ${description ?? error}`);
   }
   return { code: code!, codeVerifier };
 }
@@ -106,9 +106,13 @@ export function loadStreamPosition(): StreamPosition | null {
   return null;
 }
 
+export function clearStreamPosition(): void {
+  sessionStorage.removeItem(STREAM_KEY);
+}
+
 /** Forgets the tokens and stream position, as when the customer stops sharing. */
 export function clearSession(): void {
   sessionStorage.removeItem(PENDING_KEY);
   sessionStorage.removeItem(TOKENS_KEY);
-  sessionStorage.removeItem(STREAM_KEY);
+  clearStreamPosition();
 }
