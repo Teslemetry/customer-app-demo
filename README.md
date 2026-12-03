@@ -8,7 +8,7 @@ A customer app is the app a business gives its own customers. With customer acce
 
 - **Connect your Tesla:** signs the customer in with OAuth authorization code and PKCE, then redeems the code for a customer access token.
 - **Shared products:** lists the vehicles and energy sites the customer shares with the business (`GET /api/business/me`).
-- **Live data:** streams one vehicle's telemetry (`/sse/{vin}`). The stream keeps its cursor, so after a reload or a fresh sign-in it resumes where it left off instead of starting from a full snapshot.
+- **Live data:** streams one vehicle's telemetry (`/sse/{vin}`). The stream keeps its cursor, so after a reload or a fresh sign-in it resumes where it left off, if the customer still shares that vehicle, instead of starting from a full snapshot.
 - **Token renewal:** the SDK renews the token shortly before it expires. When it can no longer be renewed, the app signs the customer in again and resumes the stream.
 - **Stop sharing:** ends the customer's sharing with the business (`DELETE /api/business/me`). Every consent is revoked and every token for the customer stops working.
 
