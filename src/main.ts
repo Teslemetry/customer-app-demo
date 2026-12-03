@@ -73,11 +73,6 @@ async function connect(tokens: CustomerTokens) {
     }
   };
   customer = new Teslemetry(auth);
-  // The SDK throws an error response's JSON body, which carries no HTTP status;
-  // add it so start() can tell a refused token (401) from a transient failure.
-  customer.client.interceptors.error.use((error, response) =>
-    error && typeof error === "object" && response ? Object.assign(error, { status: response.status }) : error,
-  );
   customer.client.interceptors.error.use((error, response) =>
     response?.status === 401
       ? Object.assign(new Error("This sign-in is no longer valid. Connect again."), { status: 401 })
