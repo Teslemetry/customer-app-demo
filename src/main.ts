@@ -10,6 +10,7 @@ import {
   startSignIn,
   type AppConfig,
 } from "./session";
+import { errorMessage, forbiddenMessage } from "./errors";
 
 const $ = (id: string) => document.getElementById(id)!;
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text: string) =>
@@ -33,10 +34,7 @@ function show(view: "signed-out" | "signed-in") {
 }
 
 function showError(error: unknown) {
-  // The SDK throws an OAuth error response as its parsed JSON body.
-  const oauth = error as { error?: unknown; error_description?: unknown } | null;
-  const message =
-    typeof oauth?.error === "string" ? String(oauth.error_description ?? oauth.error) : error ? String(error) : "";
+  const message = errorMessage(error);
   $("error").textContent = message;
   $("error").hidden = !message;
 }
@@ -73,11 +71,15 @@ async function connect(tokens: CustomerTokens) {
     }
   };
   customer = new Teslemetry(auth);
-  customer.client.interceptors.error.use((error, response) =>
-    response?.status === 401
-      ? Object.assign(new Error("This sign-in is no longer valid. Connect again."), { status: 401 })
-      : error,
-  );
+  // Keep the status so start() signs out only on 401; a 403 means the app
+  // lacks a permission, which signing in again would not fix.
+  customer.client.interceptors.error.use((error, response) => {
+    if (response?.status === 401) {
+      return Object.assign(new Error("This sign-in is no longer valid. Connect again."), { status: 401 });
+    }
+    if (response?.status === 403) return Object.assign(new Error(forbiddenMessage(error)), { status: 403 });
+    return error;
+  });
   show("signed-in");
   const allowed = await loadProducts();
   // Back from a fresh sign-in or a reload: resume the stream where it got to,
@@ -145,7 +147,7 @@ async function streamVehicle(vin: string, cursor?: number) {
     if (error.status === 401) return void signIn().catch(showError);
     clearStreamPosition();
     $("stream").hidden = true;
-    showError(error);
+    showError(forbiddenMessage(error));
   });
   await stream.connect();
 }
