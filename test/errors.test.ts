@@ -31,3 +31,13 @@ describe("forbiddenMessage", () => {
     expect(forbiddenMessage({ error: "insufficient_scope" })).toMatch(/permission.*insufficient_scope/);
   });
 });
+
+describe("forbiddenMessage without a server reason", () => {
+  it("does not append the generic fallback", () => {
+    for (const body of [{ detail: "nope" }, { status: 403 }, {}]) {
+      expect(forbiddenMessage(body)).toBe(
+        "This app is not allowed to do that. Ask the business to add the permission it needs.",
+      );
+    }
+  });
+});
