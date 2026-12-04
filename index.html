@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Customer app demo</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Customer app demo</h1>
+      <p id="error" class="error" hidden></p>
+
+      <section id="signed-out" hidden>
+        <p>Share your Tesla products with this business to see them here.</p>
+        <button id="connect">Connect your Tesla</button>
+      </section>
+
+      <section id="signed-in" hidden>
+        <h2>Shared products</h2>
+        <p>Signed in as customer <code id="customer"></code></p>
+        <ul id="products"></ul>
+
+        <section id="stream" hidden>
+          <h2>Live data for <code id="stream-vin"></code></h2>
+          <p>Stream: <span id="stream-status"></span></p>
+          <table><tbody id="signals"></tbody></table>
+        </section>
+
+        <button id="stop-sharing" class="danger">Stop sharing</button>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
